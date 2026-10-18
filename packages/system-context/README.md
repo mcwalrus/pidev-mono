@@ -96,7 +96,7 @@ configuration, so the capture reflects edits made since the session started. It
 is not a way to read the live system prompt governing the session, which is
 fixed at session start. Target another directory to inspect its harness, or the
 agent's own working directory to see how its current configuration would shape
-the prompt. It takes a required `cwd` (the target project directory) and an
+the prompt. It takes a required `dir` (the target project directory) and an
 optional `out`, defaults `out` to `system-context.txt` in the target directory,
 and returns the absolute written path and byte size. A non-zero script exit
 becomes a clear error result rather than a claimed capture.

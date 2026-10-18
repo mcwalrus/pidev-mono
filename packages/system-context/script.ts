@@ -14,7 +14,7 @@ export const SCRIPT_PATH = fileURLToPath(new URL("./dump.ts", import.meta.url));
 export const DEFAULT_OUTPUT_FILE = "system-context.txt";
 
 export interface CaptureRequest {
-	cwd?: string;
+	dir?: string;
 	out?: string;
 }
 
@@ -31,7 +31,7 @@ export interface CaptureOutcome {
 
 /** Build the `node --experimental-strip-types dump.ts ...` invocation. */
 export function buildInvocation(request: CaptureRequest, sessionCwd: string): CaptureInvocation {
-	const targetDir = request.cwd ? resolve(sessionCwd, request.cwd) : sessionCwd;
+	const targetDir = request.dir ? resolve(sessionCwd, request.dir) : sessionCwd;
 	const outPath = request.out ? resolve(sessionCwd, request.out) : resolve(targetDir, DEFAULT_OUTPUT_FILE);
 	return {
 		command: "node",

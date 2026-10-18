@@ -26,7 +26,7 @@ function execWriting(content: string) {
 
 describe("buildInvocation", () => {
 	it("locates the script and passes the target directory and --out", () => {
-		const invocation = buildInvocation({ cwd: "/projects/other", out: "captured.txt" }, "/session");
+		const invocation = buildInvocation({ dir: "/projects/other", out: "captured.txt" }, "/session");
 
 		expect(invocation.command).toBe("node");
 		expect(invocation.args).toEqual([
@@ -48,8 +48,8 @@ describe("buildInvocation", () => {
 });
 
 describe("captureScript", () => {
-	it("defaults the output into the explicit target directory when only cwd is given", () => {
-		const invocation = buildInvocation({ cwd: "/projects/other" }, "/session");
+	it("defaults the output into the explicit target directory when only dir is given", () => {
+		const invocation = buildInvocation({ dir: "/projects/other" }, "/session");
 
 		expect(invocation.outPath).toBe(join("/projects/other", DEFAULT_OUTPUT_FILE));
 	});

@@ -15,7 +15,7 @@ All notable changes to this package are documented here.
   `parameters`, and `constrainedSampling` when exposed) in the footprint.
 - Extension: `/system-context --out <file> [--dir <path>]` and a
   `system_context` tool capture a target directory's prompt to a file. The tool
-  requires an explicit target `cwd` (another directory, or the model's own
+  requires an explicit target `dir` (another directory, or the model's own
   working directory) and rebuilds the prompt from that directory's current
   configuration; it never exposes the live prompt governing the session.
 - Attribution: Apache-2.0 `LICENSE` and `NOTICE` recording the adaptation from

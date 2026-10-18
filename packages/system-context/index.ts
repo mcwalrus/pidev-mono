@@ -44,9 +44,9 @@ export function parseCommandArgs(args: string): ParsedCommandArgs {
 }
 
 const CaptureParams = Type.Object({
-	cwd: Type.String({
+	dir: Type.String({
 		description:
-			"Target project directory. Name directory to inspect harness system prompt, should have a .pi/ folder nested.",
+			"Target project directory to inspect. May be another local directory or your own working directory, to see how its current on-disk configuration (including edits you just made) would shape the prompt.",
 	}),
 	out: Type.Optional(
 		Type.String({ description: `Output file path. Defaults to ${DEFAULT_OUTPUT_FILE} in the target directory.` }),
@@ -90,11 +90,11 @@ export default function register(pi: ExtensionAPI): void {
 		name: TOOL_NAME,
 		label: "Capture system context",
 		description:
-			"Capture the system prompt Pi would assemble for a target project directory right now and write it to a file. The snapshot is rebuilt from the target's current on-disk configuration, so it reflects edits made since this session started. It is not the live system prompt governing this session, which is fixed at session start. Target another directory to inspect its harness, or your own working directory to see how its current configuration would shape the prompt. `cwd` names the target and is required. Returns the written path and byte size.",
+			"Capture the system prompt Pi would assemble for a target project directory right now and write it to a file. The snapshot is rebuilt from the target's current on-disk configuration, so it reflects edits made since this session started. It is not the live system prompt governing this session, which is fixed at session start. Target another directory to inspect its harness, or your own working directory to see how its current configuration would shape the prompt. `dir` names the target and is required. Returns the written path and byte size.",
 		parameters: CaptureParams,
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			const request = params as CaptureRequest;
-			if (!request.cwd) {
+			if (!request.dir) {
 				return {
 					content: [
 						{
@@ -129,7 +129,7 @@ export default function register(pi: ExtensionAPI): void {
 			const parsed = parseCommandArgs(args);
 			if (parsed.out !== undefined) {
 				try {
-					const { path, bytes } = await captureScript(pi, { cwd: parsed.dir, out: parsed.out }, ctx.cwd);
+					const { path, bytes } = await captureScript(pi, { dir: parsed.dir, out: parsed.out }, ctx.cwd);
 					ctx.ui.notify(`Wrote ${bytes} bytes to ${path}`, "info");
 				} catch (error) {
 					const message = error instanceof Error ? error.message : String(error);
