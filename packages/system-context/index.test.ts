@@ -140,18 +140,54 @@ describe("parseCommandArgs", () => {
 });
 
 describe("capture tool", () => {
-	it("defaults cwd to the session cwd and out to a predictable filename", async () => {
+	it("explains that it rebuilds from current config and is not the live session prompt", () => {
+		const { captured } = setup();
+		const tool = captured.tools.get(TOOL_NAME)!;
+
+		expect(tool.description).toMatch(/current on-disk configuration/i);
+		expect(tool.description).toMatch(/not the live system prompt/i);
+		expect(tool.description).toMatch(/own working directory/i);
+		expect(tool.parameters).toMatchObject({ required: ["cwd"] });
+	});
+
+	it("captures the required target directory and defaults out into it", async () => {
 		const session = tempDir();
+		const target = tempDir();
 		const { pi, captured } = createMockPi({ exec: execWriting("PROMPT\n") });
 		register(pi);
 		const tool = captured.tools.get(TOOL_NAME)!;
 
-		const result = await callTool(tool, {}, session);
+		const result = await callTool(tool, { cwd: target }, session);
+
+		const out = join(target, DEFAULT_OUTPUT_FILE);
+		expect(pi.exec).toHaveBeenCalledWith("node", ["--experimental-strip-types", SCRIPT_PATH, target, "--out", out]);
+		expect(result.details).toEqual({ path: out, bytes: 7 });
+		expect((result.content[0] as { text: string }).text).toContain(out);
+	});
+
+	it("refuses a call with no target directory instead of capturing the session cwd", async () => {
+		const { pi, captured } = createMockPi({ exec: execWriting("PROMPT") });
+		register(pi);
+		const tool = captured.tools.get(TOOL_NAME)!;
+
+		const result = await callTool(tool, {}, tempDir());
+
+		expect(result.isError).toBe(true);
+		expect((result.content[0] as { text: string }).text).toMatch(/target project directory is required/i);
+		expect(pi.exec).not.toHaveBeenCalled();
+	});
+
+	it("accepts the model's own working directory as the target", async () => {
+		const session = tempDir();
+		const { pi, captured } = createMockPi({ exec: execWriting("PROMPT") });
+		register(pi);
+		const tool = captured.tools.get(TOOL_NAME)!;
+
+		const result = await callTool(tool, { cwd: session }, session);
 
 		const out = join(session, DEFAULT_OUTPUT_FILE);
 		expect(pi.exec).toHaveBeenCalledWith("node", ["--experimental-strip-types", SCRIPT_PATH, session, "--out", out]);
-		expect(result.details).toEqual({ path: out, bytes: 7 });
-		expect((result.content[0] as { text: string }).text).toContain(out);
+		expect(result.details).toEqual({ path: out, bytes: 6 });
 	});
 
 	it("passes explicit cwd and out through and returns the absolute path and byte size", async () => {
@@ -174,7 +210,7 @@ describe("capture tool", () => {
 		register(pi);
 		const tool = captured.tools.get(TOOL_NAME)!;
 
-		const result = await callTool(tool, {}, tempDir());
+		const result = await callTool(tool, { cwd: tempDir() }, tempDir());
 
 		expect(result.isError).toBe(true);
 		expect((result.content[0] as { text: string }).text).toContain("trust store unreadable");

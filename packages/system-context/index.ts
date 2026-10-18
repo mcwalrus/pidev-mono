@@ -3,8 +3,9 @@
  *
  * Two surfaces share one purpose: a `/system-context` overlay for the current
  * session's provider-neutral system footprint, and a model-callable tool that
- * captures another directory's prompt to a file by shelling out to the SDK
- * script.
+ * captures a target directory's prompt to a file by shelling out to the SDK
+ * script. The tool rebuilds the prompt from the target's current on-disk
+ * configuration; it never exposes the live prompt governing the session.
  */
 
 import type {
@@ -43,9 +44,10 @@ export function parseCommandArgs(args: string): ParsedCommandArgs {
 }
 
 const CaptureParams = Type.Object({
-	cwd: Type.Optional(
-		Type.String({ description: "Project directory to capture. Defaults to the session working directory." }),
-	),
+	cwd: Type.String({
+		description:
+			"Target project directory. Name directory to inspect harness system prompt, should have a .pi/ folder nested.",
+	}),
 	out: Type.Optional(
 		Type.String({ description: `Output file path. Defaults to ${DEFAULT_OUTPUT_FILE} in the target directory.` }),
 	),
@@ -88,11 +90,24 @@ export default function register(pi: ExtensionAPI): void {
 		name: TOOL_NAME,
 		label: "Capture system context",
 		description:
-			"Capture the assembled system prompt Pi would build for a project directory and write it to a file. Returns the written path and byte size.",
+			"Capture the system prompt Pi would assemble for a target project directory right now and write it to a file. The snapshot is rebuilt from the target's current on-disk configuration, so it reflects edits made since this session started. It is not the live system prompt governing this session, which is fixed at session start. Target another directory to inspect its harness, or your own working directory to see how its current configuration would shape the prompt. `cwd` names the target and is required. Returns the written path and byte size.",
 		parameters: CaptureParams,
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+			const request = params as CaptureRequest;
+			if (!request.cwd) {
+				return {
+					content: [
+						{
+							type: "text" as const,
+							text: "Error: a target project directory is required.",
+						},
+					],
+					details: undefined,
+					isError: true,
+				};
+			}
 			try {
-				const { path, bytes } = await captureScript(pi, params as CaptureRequest, ctx.cwd);
+				const { path, bytes } = await captureScript(pi, request, ctx.cwd);
 				return {
 					content: [{ type: "text" as const, text: `Wrote ${bytes} bytes to ${path}` }],
 					details: { path, bytes },

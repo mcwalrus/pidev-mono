@@ -15,7 +15,7 @@ Because the in-session viewer would be a port of Apache-2.0 code, the redistribu
 `@pidev/system-context` becomes one package with two surfaces that share one purpose:
 
 - A **repeatable SDK script** that resolves the assembled system prompt for an arbitrary project directory and writes it to a target output file (`--out`), so a prompt can be captured, diffed, and checked in CI without starting an interactive session.
-- A **Pi extension** whose `/system-context` command renders the current session's provider-neutral system footprint in a scrollable TUI overlay, and which can invoke the script to capture another directory's prompt to a file.
+- A **Pi extension** whose `/system-context` command renders the current session's provider-neutral system footprint in a scrollable TUI overlay, and which can invoke the script to capture a target directory's prompt to a file.
 
 The viewer is adapted from `pi-system-prompt-viewer` (eggmasonvalue, Apache-2.0). This package ships the upstream licence text, a `NOTICE` recording the upstream project and author, a statement of the changes made, and a credit line in the README. No provider-payload view is ported: this version shows the provider-neutral system footprint only.
 
@@ -36,23 +36,25 @@ The viewer is adapted from `pi-system-prompt-viewer` (eggmasonvalue, Apache-2.0)
 13. As a Pi user, I want copy and view labels clearly excluded from the copied text, so that the clipboard holds only the semantic footprint.
 14. As a Pi user, I want to toggle nothing I did not ask for — one view, close with Esc or q — so that the overlay stays simple.
 15. As a Pi user, I want `/system-context --out <file> [--dir <path>]` to write a capture and report the path, so that I can use the same command for the file workflow.
-16. As a Pi agent, I want a model-callable tool to capture another directory's prompt to a file and return the path, so that I can answer "what prompt would this project build?".
-17. As a Pi agent, I want the tool to return the written path and byte size, so that I can read it with the ordinary `read` tool or pass it on.
-18. As a Pi agent, I want the tool to default the target directory to the session cwd and the output to a predictable filename, so that the common case needs no arguments.
-19. As a Pi agent, I want the tool to report script failures as a clear error, so that I do not claim a capture that did not happen.
-20. As a Pi user in a non-TUI session (RPC, JSON, print), I want the command to notify and degrade rather than throw, so that it never breaks a run.
-21. As a Pi user, I want the footprint captured at agent start, after Pi has assembled the prompt, so that the view is coherent for that run.
-22. As a Pi user, I want the viewer to build the footprint on demand if no run has started yet, so that `/system-context` still works before the first turn.
-23. As a Pi user, I want the view to wrap long lines to the terminal width without breaking ANSI attributes, so that the overlay renders correctly.
-24. As a security-conscious user, I want the script and tool to only read the prompt through the SDK and write to the requested path, so that this package gains no capability beyond inspecting a prompt.
-25. As a security-conscious user, I want no network calls, telemetry, or upload, so that prompt contents never leave the machine.
-26. As a licensing-conscious maintainer, I want the upstream Apache-2.0 licence text shipped with the package, so that redistribution is compliant.
-27. As a licensing-conscious maintainer, I want a `NOTICE` naming the upstream project, author, and URL, and a statement of the changes made, so that the attribution obligation is discharged in the form Apache-2.0 expects.
-28. As a licensing-conscious maintainer, I want the ported modules to carry a short attribution header, so that a file lifted out of context still names its origin.
-29. As a Pi developer, I want the README to credit the upstream author and state what changed, so that a reader knows the lineage of the viewer.
-30. As a Pi maintainer, I want the script's argument parsing and output writing behind an injectable seam, so that script tests never create a real session.
-31. As a Pi maintainer, I want the viewer's rendering behind a pure function, so that its layout is testable without a real terminal.
-32. As a Pi maintainer, I want the packaged files to be verified by a ship-manifest test, so that the licence and notice cannot be omitted from the tarball.
+16. As a Pi agent, I want a model-callable tool to capture a target directory's prompt to a file and return the path, so that I can answer "what prompt would this project build?".
+17. As a Pi agent, I want to target any directory, including my own working directory, so that I can see how current configuration changes would shape the assembled prompt.
+18. As a Pi agent, I want the tool to rebuild the prompt from the target's current on-disk configuration rather than expose the live system prompt already governing my session, so that the capture reflects edits made since the session started.
+19. As a Pi agent, I want the tool to return the written path and byte size, so that I can read it with the ordinary `read` tool or pass it on.
+20. As a Pi agent, I want the tool to require an explicit target directory and default the output to a predictable filename, so that the target is always named and never silently assumed.
+21. As a Pi agent, I want the tool to report script failures as a clear error, so that I do not claim a capture that did not happen.
+22. As a Pi user in a non-TUI session (RPC, JSON, print), I want the command to notify and degrade rather than throw, so that it never breaks a run.
+23. As a Pi user, I want the footprint captured at agent start, after Pi has assembled the prompt, so that the view is coherent for that run.
+24. As a Pi user, I want the viewer to build the footprint on demand if no run has started yet, so that `/system-context` still works before the first turn.
+25. As a Pi user, I want the view to wrap long lines to the terminal width without breaking ANSI attributes, so that the overlay renders correctly.
+26. As a security-conscious user, I want the script and tool to only read the prompt through the SDK and write to the requested path, so that this package gains no capability beyond inspecting a prompt.
+27. As a security-conscious user, I want no network calls, telemetry, or upload, so that prompt contents never leave the machine.
+28. As a licensing-conscious maintainer, I want the upstream Apache-2.0 licence text shipped with the package, so that redistribution is compliant.
+29. As a licensing-conscious maintainer, I want a `NOTICE` naming the upstream project, author, and URL, and a statement of the changes made, so that the attribution obligation is discharged in the form Apache-2.0 expects.
+30. As a licensing-conscious maintainer, I want the ported modules to carry a short attribution header, so that a file lifted out of context still names its origin.
+31. As a Pi developer, I want the README to credit the upstream author and state what changed, so that a reader knows the lineage of the viewer.
+32. As a Pi maintainer, I want the script's argument parsing and output writing behind an injectable seam, so that script tests never create a real session.
+33. As a Pi maintainer, I want the viewer's rendering behind a pure function, so that its layout is testable without a real terminal.
+34. As a Pi maintainer, I want the packaged files to be verified by a ship-manifest test, so that the licence and notice cannot be omitted from the tarball.
 
 ## Implementation Decisions
 
@@ -66,7 +68,7 @@ The viewer is adapted from `pi-system-prompt-viewer` (eggmasonvalue, Apache-2.0)
 - **Script contract.** `dump [project-dir] [--out <file>] [--settle-timeout ms]`, defaulting the project directory to the process cwd. With `--out`, the prompt is written to that path (resolved against cwd, parent directories created recursively) and the path is printed to stdout; without `--out`, the prompt goes to stdout, preserving today's behaviour. Diagnostics go to stderr. A failure sets a non-zero exit code and prints the reason to stderr.
 - **Resolution behaviour is preserved.** The script keeps its current steps: create a session rooted at the target project, resolve project trust from Pi's trust store (project-local MCP is suppressed otherwise), bind extensions in TUI mode (some extensions contribute tools only to an interactive host), and poll until the active tool count settles within `--settle-timeout`. The script reads the trust store; it never writes it.
 - **Extension command.** `/system-context` with no arguments opens the overlay for the current session. `/system-context --out <file> [--dir <path>]` shells out to the script for the target directory, writes the file, and notifies the written path. The command is TUI-only for the overlay; in non-TUI modes it notifies and returns.
-- **Model-callable tool.** A single tool (name to be confirmed during implementation) takes optional `cwd` and `out`. Defaults: `cwd` is the session cwd, `out` is a predictable filename in that directory. It invokes the script through the injected `pi.exec`, returns the absolute written path and byte size, and returns a clear error result if the script exits non-zero. It is the only tool the package registers.
+- **Model-callable tool.** A single tool (name to be confirmed during implementation) takes a required `cwd` and an optional `out`. `cwd` is the target project directory and must be named explicitly; it may be another directory or the model's own working directory. The tool rebuilds the prompt from the target's *current on-disk configuration* and writes it to a file, so a capture reflects edits made since the session started. It is **not** a way to read the live system prompt already governing the session — that prompt was assembled at session start and is fixed for the run — which is precisely why targeting the model's own working directory is useful: the capture shows what the current configuration would produce, not the fixed prompt in context. Default `out` is a predictable filename in the target directory. It invokes the script through the injected `pi.exec`, returns the absolute written path and byte size, and returns a clear error result if the script exits non-zero. It is the only tool the package registers.
 - **Capture timing.** On `agent_start` the extension snapshots the provider-neutral footprint: the string from `ctx.getSystemPrompt()` and the active tools reduced from `pi.getAllTools()` filtered to `pi.getActiveTools()`. The overlay uses that snapshot; if none exists (no run yet), it builds one on demand.
 - **Provider-neutral reduction.** A tool descriptor carries only `name`, `description`, `parameters`, and `constrainedSampling` when the runtime object genuinely exposes it. `sourceInfo` and separately appended `promptGuidelines` are not included as independent fields; guideline text that genuinely occurs inside the assembled prompt stays because removing it would make the prompt inaccurate. Parameter schemas stay structurally faithful.
 - **Overlay.** A single view titled for the system footprint, with real line breaks, ANSI-aware wrapping to the content width, a bordered box, a scroll-range footer, scroll keys (`up`/`k`, `down`/`j`, `pageUp`, `pageDown`, `home`, `end`), copy (`c`, OSC52 to the terminal clipboard, excluding labels and footer), and close (`Esc`/`q`). No tab switching. Copy holds only the semantic sections.
@@ -83,7 +85,7 @@ The viewer is adapted from `pi-system-prompt-viewer` (eggmasonvalue, Apache-2.0)
 - **Footprint model.** Pure-function tests, adapted from upstream's `footprint-model.test.ts`. Assert the provider-neutral descriptor keeps only the permitted fields (and `constrainedSampling` only when present), that the renderer keeps multiline strings multiline and preserves structure, and that section labels are not treated as fields.
 - **Overlay rendering.** Test the pure render function with the test-utils theme and a mock TUI: wrapping and padding to width, scroll-offset clamping at both ends, empty-content behaviour, and that the copied text excludes the footer and labels. Prior art is thin — no existing TUI-render test — so this is the package's one new seam. Manual smoke via the `term-image` skill after TUI changes.
 - **Licence and packaging.** The ship-manifest test proves `LICENSE` and `NOTICE` are listed and present. An attribution test reads `NOTICE` and asserts it names the upstream project, author, and URL.
-- **Cases.** `--out` file written; `--out` parent dirs created; stdout-only mode; `--settle-timeout` parsed and defaulted; failing producer exits non-zero; tool defaults `cwd`/`out`; tool passes explicit `cwd`/`out`; tool surfaces exec failure; command notifies (not throws) with no UI; footprint descriptor drops `sourceInfo` and `promptGuidelines`; `constrainedSampling` included only when present; multiline tool strings render as lines; overlay clamps scroll; copy excludes chrome.
+- **Cases.** `--out` file written; `--out` parent dirs created; stdout-only mode; `--settle-timeout` parsed and defaulted; failing producer exits non-zero; tool requires `cwd` and defaults `out`; tool rejects a missing target; tool accepts the model's own working directory as the target; tool passes explicit `cwd`/`out`; tool surfaces exec failure; tool description distinguishes the rebuilt prompt from the live session prompt; command notifies (not throws) with no UI; footprint descriptor drops `sourceInfo` and `promptGuidelines`; `constrainedSampling` included only when present; multiline tool strings render as lines; overlay clamps scroll; copy excludes chrome.
 
 ## Out of Scope
 
@@ -99,6 +101,7 @@ The viewer is adapted from `pi-system-prompt-viewer` (eggmasonvalue, Apache-2.0)
 
 ## Further Notes
 
+- **Live prompt vs rebuilt prompt.** The tool and script never expose the system prompt currently governing a session. They rebuild the prompt from the target directory's configuration at call time through a fresh SDK session, so the result reflects on-disk changes made since the session started. This is why a model can usefully target its own working directory: the capture shows how today's configuration would shape the prompt, not the fixed prompt already in its context. The `before_agent_start` caveat compounds this — sections an extension injects only during a run are absent from any capture, so a capture can never be a faithful copy of the live prompt.
 - **Node version.** Shelling out relies on `node --experimental-strip-types`, so the host Node must be >= 22, which the repo already requires. The script is shipped as raw TypeScript like every sibling.
 - **Trust caveat is unchanged.** A target project must be already trusted for its project-local MCP servers to appear in the captured prompt. This is the same behaviour the script has today and is stated in the README.
 - **No NOTICE upstream.** `pi-system-prompt-viewer` ships Apache-2.0 with no `NOTICE` file, so nothing is inherited to copy; our `NOTICE` is the attribution record and must name the upstream explicitly.

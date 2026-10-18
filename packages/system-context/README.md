@@ -10,7 +10,7 @@ it inspectable:
   starting an interactive session; and
 - a **Pi extension** whose `/system-context` command opens a scrollable overlay
   of the current session's provider-neutral system footprint, and which can also
-  capture another directory's prompt to a file.
+  capture a target directory's prompt to a file.
 
 No network calls, telemetry, or upload: prompt contents never leave the machine.
 The script and tool only read the prompt through the Pi SDK and write to the
@@ -90,11 +90,16 @@ than throwing.
 
 ### Tool
 
-The `system_context` tool lets the agent capture another directory's prompt to a
-file. It takes optional `cwd` and `out`, defaults `cwd` to the session working
-directory and `out` to `system-context.txt` in that directory, and returns the
-absolute written path and byte size. A non-zero script exit becomes a clear
-error result rather than a claimed capture.
+The `system_context` tool lets the agent capture a target directory's prompt to
+a file. It rebuilds the prompt from that directory's current on-disk
+configuration, so the capture reflects edits made since the session started. It
+is not a way to read the live system prompt governing the session, which is
+fixed at session start. Target another directory to inspect its harness, or the
+agent's own working directory to see how its current configuration would shape
+the prompt. It takes a required `cwd` (the target project directory) and an
+optional `out`, defaults `out` to `system-context.txt` in the target directory,
+and returns the absolute written path and byte size. A non-zero script exit
+becomes a clear error result rather than a claimed capture.
 
 ## Caveats
 
