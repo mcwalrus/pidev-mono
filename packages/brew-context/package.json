@@ -1,0 +1,43 @@
+{
+	"name": "@pidev/brew-context",
+	"version": "0.1.0",
+	"description": "Pi extension. Snapshots the machine's Homebrew tools with `brew bundle dump` and injects the list into the system prompt on the first prompt, plus a /brew command.",
+	"keywords": [
+		"pi-package",
+		"pi-extension",
+		"pidev",
+		"homebrew",
+		"tools"
+	],
+	"type": "module",
+	"license": "Apache-2.0",
+	"author": "pidev",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/mcwalrus/pidev-mono.git",
+		"directory": "packages/brew-context"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"test": "vitest run"
+	},
+	"files": [
+		"index.ts",
+		"dump.ts",
+		"tools.ts",
+		"command.ts",
+		"README.md",
+		"CHANGELOG.md"
+	],
+	"pi": {
+		"extensions": [
+			"./index.ts"
+		]
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-coding-agent": "*",
+		"typebox": "*"
+	}
+}
