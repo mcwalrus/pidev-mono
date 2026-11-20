@@ -22,8 +22,10 @@ A monorepo for Pi Agent CLI extensions for @earendil-works/pi-coding-agent.
 
 **APIs**
 
-* Context exposed to agents via extensions should be minimal
-* Consider elegance and usability of how models see tool-calls
+- Context exposed to agents via extensions should be minimal
+- Consider elegance and usability of how models see tool-calls
+- Keep Pi extension documentation generic i.e avoid being specific
+
 ## Tools
 
 - npm + justfile
@@ -32,10 +34,10 @@ A monorepo for Pi Agent CLI extensions for @earendil-works/pi-coding-agent.
 
 ## Workflow
 
-**First, always call** 
+**First, always call**
 
-* `read README.md`
-* `read docs docs/extensions.md`
+- `read README.md`
+- `read docs docs/extensions.md`
 
 **Workflow guidelines**
 
