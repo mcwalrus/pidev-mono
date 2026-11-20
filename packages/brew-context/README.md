@@ -1,9 +1,8 @@
 # @pidev/brew-context
 
-Tells the agent which command-line tools are installed on this machine. An agent
-developing Pi — or working on anything else — otherwise guesses whether `jq`,
-`rg`, `gh`, `gh`-adjacent helpers, or a specific cask exist, and either asks or
-wastes a turn checking. This package removes the guess.
+Tells the agent which command-line tools are installed on this machine. An
+agent that cannot see them either asks or wastes a turn checking whether a given
+formula, cask, or other entry exists. This package removes the guess.
 
 On each session it runs `brew bundle dump`, reads the Brewfile it produces, and
 contributes a `brew_tools` section to the system prompt. The dump is piped to
@@ -26,12 +25,12 @@ Treat this list as the inventory of available command-line tools.
 
 <available_tools>
   <tool>
-    <name>actionlint</name>
+    <name>example-formula</name>
     <kind>brew</kind>
-    <description>Static checker for GitHub Actions workflow files</description>
+    <description>A short description Homebrew wrote for the entry.</description>
   </tool>
   <tool>
-    <name>docker</name>
+    <name>example-cask</name>
     <kind>cask</kind>
   </tool>
 </available_tools>
@@ -39,8 +38,9 @@ Treat this list as the inventory of available command-line tools.
 ```
 
 - `<name>` is the quoted first argument of the Brewfile directive.
-- `<kind>` is the directive: `brew`, `cask`, `mas`, `vscode`, `go`, `npm`, and
-  any other kind Homebrew emits. Taps are dropped.
+- `<kind>` is the Brewfile directive that names the entry (`brew`, `cask`,
+  `mas`, and other kinds Homebrew emits). Taps are dropped because they name
+  package sources rather than tools.
 - `<description>` is the comment line `brew bundle dump` writes directly above
   the entry. It is omitted when there is no comment.
 
@@ -63,11 +63,11 @@ does not. Modes without a UI (print, JSON) run silently.
 by kind with descriptions:
 
 ```
-brew (107)
-  actionlint - Static checker for GitHub Actions workflow files
-  age - Simple, modern, secure file encryption
-cask (20)
-  docker
+brew (N)
+  <name> - <description>
+  <name>
+cask (M)
+  <name>
 ```
 
 This covers the cases the prompt section cannot: a failed session-start dump, or

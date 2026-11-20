@@ -3,8 +3,8 @@
  *
  * `brew bundle dump` writes a Brewfile describing every installed tool. Running
  * it once per session and injecting the parsed list means the agent stops
- * guessing whether `jq`, `rg`, or `gh` exist. The dump goes to stdout, so
- * nothing is written to disk.
+ * guessing which tools exist. The dump goes to stdout, so nothing is written to
+ * disk.
  *
  * A failed dump is reported to the user at session start rather than swallowed.
  * If it failed, the first prompt retries once; `/brew` re-runs on demand.
